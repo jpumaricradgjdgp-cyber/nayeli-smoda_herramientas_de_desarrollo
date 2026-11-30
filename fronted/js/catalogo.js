@@ -48,7 +48,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 return `<a href="producto.html?id=${p.idProducto}" class="producto-card">
                     <div class="img-container">${imagenProductoHTML(p)}</div>
                     <div class="producto-info"><div class="producto-header"><div>
-                    <span class="marca">${escaparHTML(p.marca || 'Monarca')} · ${escaparHTML(p.categoria)}</span>
+                    <span class="marca">${escaparHTML(p.marca || 'Nayeli Smoda')} · ${escaparHTML(p.categoria)}</span>
                     <h3>${escaparHTML(p.nombre)}</h3></div><div class="precio-container">
                     <span class="precio-actual">S/ ${Number(p.precioBase).toFixed(2)}</span></div></div>
                     <div class="producto-hover-info"><hr class="linea-divisora">
