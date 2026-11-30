@@ -1,4 +1,4 @@
-# Pruebas automáticas de Monarca
+# Pruebas automáticas de Nayeli Smoda
 
 ## Ejecutar localmente
 
@@ -28,14 +28,14 @@ Opcionalmente se puede usar Chrome instalado estableciendo BROWSER_EXECUTABLE.
 ## GitHub Actions
 
 Al crear o actualizar un PR hacia develop/main, o subir cambios a esas ramas,
-el workflow Pruebas Monarca ejecuta dos trabajos: Backend Java 21 y Frontend
+el workflow Pruebas Nayeli Smoda ejecuta dos trabajos: Backend Java 21 y Frontend
 Chromium. Abre la pestaña Checks del PR para ver resultados y errores.
 No fusionar si fallan las pruebas; revisar el paso fallido y corregir la causa.
 Si se desea imponer esta regla, el propietario debe configurar los checks como
 obligatorios en las reglas de protección de la rama.
 
 Verificación local (2026-10-18): Maven verify terminó con BUILD SUCCESS, 24 pruebas sin fallos ni errores y sin omisiones. npm ci y las cinco suites de navegador pasaron en Windows con Chrome instalado: login, flujo de compra, catálogo, encabezado y Nosotros. Las tres últimas suites incorporan las comprobaciones preparadas durante los cambios anteriores del equipo.
-Resultado de GitHub Actions verificado: Backend Java 21 y Frontend Chromium aprobaron en main, commit 0bde0f84a414753524185ea80babbd0685cdd3c7. [Ver ejecución](https://github.com/jpumaricradgjdgp-cyber/Monarca_herramientas_de_desarrollo/actions/runs/39141758866).
+Resultado de GitHub Actions verificado: Backend Java 21 y Frontend Chromium aprobaron en main, commit 0bde0f84a414753524185ea80babbd0685cdd3c7. [Ver ejecución](https://github.com/jpumaricradgjdgp-cyber/Nayeli-smoda_herramientas_de_desarrollo/actions/runs/39141758866).
 No registrar como aprobada una ejecución que todavía no ocurrió.
 
 Referencias de configuración: [Playwright CI](https://playwright.dev/docs/ci) y [setup-java](https://github.com/actions/setup-java/tree/v6).

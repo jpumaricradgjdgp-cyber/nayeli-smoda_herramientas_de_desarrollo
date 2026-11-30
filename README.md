@@ -1,6 +1,6 @@
-# Monarca
+# Nayeli Smoda
 
-[![Pruebas Monarca](https://github.com/jpumaricradgjdgp-cyber/Monarca_herramientas_de_desarrollo/actions/workflows/pruebas.yml/badge.svg?branch=main)](https://github.com/jpumaricradgjdgp-cyber/Monarca_herramientas_de_desarrollo/actions/workflows/pruebas.yml)
+[![Pruebas Nayeli smoda](https://github.com/jpumaricradgjdgp-cyber/Nayeli-smoda_herramientas_de_desarrollo/actions/workflows/pruebas.yml/badge.svg?branch=main)](https://github.com/jpumaricradgjdgp-cyber/Nayeli-smoda_herramientas_de_desarrollo/actions/workflows/pruebas.yml)
 
 Tienda en línea de moda (tops, bottoms, calzado y accesorios) desarrollada en el
 curso **Herramientas de Desarrollo** (UTP). El proyecto aplica Git y GitHub para
@@ -36,9 +36,9 @@ integrante y pruebas automáticas en cada PR.
 ## Estructura del repositorio
 
 ```
-Monarca_herramientas_de_desarrollo/
+Nayeli Smoda_herramientas_de_desarrollo/
 ├── backend/              API REST con Spring Boot
-│   ├── src/main/java/com/Monarca/Backend/
+│   ├── src/main/java/com/Nayeli Smoda/Backend/
 │   │   ├── controller/   Endpoints REST
 │   │   ├── service/      Reglas de negocio
 │   │   ├── repository/   Acceso a datos (JPA)
