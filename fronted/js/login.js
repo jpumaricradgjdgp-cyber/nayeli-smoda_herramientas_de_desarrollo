@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
         const vista = ['registro', 'recuperar', 'restablecer'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'login';
-        const titulos = {login: ['Iniciar sesión', 'Ingresa a tu cuenta Monarca'], registro: ['Crear cuenta', 'Regístrate para comprar en Monarca'], recuperar: ['Recuperar mi cuenta', 'Te ayudamos a volver a ingresar'], restablecer: ['Nueva contraseña', 'Elige una contraseña para tu cuenta']};
+        const titulos = {login: ['Iniciar sesión', 'Ingresa a tu cuenta Nayeli Smoda'], registro: ['Crear cuenta', 'Regístrate para comprar en Nayeli Smoda'], recuperar: ['Recuperar mi cuenta', 'Te ayudamos a volver a ingresar'], restablecer: ['Nueva contraseña', 'Elige una contraseña para tu cuenta']};
         for (const nombre of ['login', 'registro', 'recuperar', 'restablecer']) document.getElementById(`panel-${nombre}`).hidden = nombre !== vista;
         document.getElementById('titulo-cuenta').textContent = titulos[vista][0];
         document.getElementById('subtitulo-cuenta').textContent = titulos[vista][1];
