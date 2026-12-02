@@ -1,0 +1,181 @@
+<main class="mx-auto max-w-6xl px-4 py-7 sm:px-5 sm:py-14">
+  <a routerLink="/" class="text-zinc-500 text-sm">← Volver a la tienda</a>
+  <p *ngIf="error()" class="nm-notice nm-notice--error text-red-700 mt-10" role="alert">{{error()}}</p>
+  <div *ngIf="!product() && !error()" role="status" aria-busy="true" class="nm-loading mt-6"><span class="sr-only">Cargando detalles del producto</span><div aria-hidden="true" class="grid gap-6 md:grid-cols-2"><div class="nm-skeleton nm-skeleton-image"></div><div class="space-y-5 py-4"><div class="nm-skeleton nm-skeleton-line w-1/3"></div><div class="nm-skeleton nm-skeleton-title w-4/5"></div><div class="nm-skeleton nm-skeleton-title w-1/3"></div><div class="nm-skeleton nm-skeleton-line w-full"></div><div class="nm-skeleton nm-skeleton-line w-4/5"></div><div class="nm-skeleton nm-skeleton-field w-full"></div><div class="nm-skeleton nm-skeleton-field w-2/3"></div></div></div></div>
+  <div *ngIf="product() as p" class="mt-6 grid min-w-0 gap-6 sm:gap-10 md:mt-8 md:grid-cols-2 md:gap-12">
+    <img decoding="async" [src]="p.imagen||fallback" [alt]="p.nombre" class="aspect-[4/5] max-h-[600px] w-full rounded-xl bg-zinc-100 object-cover">
+    <div class="min-w-0 pt-0 md:pt-8">
+      <p class="uppercase tracking-widest text-xs text-zinc-500">{{p.categoria}}</p>
+      <h1 class="heading mt-2 break-words text-3xl sm:mt-3 sm:text-4xl">{{p.nombre}}</h1>
+      <app-favorito-button [idProducto]="p.idProducto" [conTexto]="true" class="mt-3 inline-flex"></app-favorito-button>
+      <p class="mt-3 text-2xl sm:mt-5">S/ {{(selected()?.precio??p.precioBase) | number:'1.2-2'}}</p>
+      <p class="mt-5 text-sm leading-7 text-zinc-600 sm:mt-8 sm:text-base">{{p.descripcion}}</p>
+
+      <section *ngIf="p.categoria==='Tops'||p.categoria==='Bottoms'||p.categoria==='Vestidos'"
+               class="mt-6 rounded-xl border border-zinc-200 bg-zinc-50 p-4 sm:mt-8 sm:p-5" aria-label="Recomendador de tallas">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg font-semibold">Encuentra tu talla</h2>
+          <span class="text-xs text-zinc-500">Basado en medidas reales (cm)</span>
+        </div>
+        <ng-container *ngIf="recomendacion() as rec">
+          <p class="mt-3 text-sm">Te sugerimos <strong class="text-lg">{{rec.variante.talla}}</strong>
+            en color {{rec.variante.color}}.</p>
+          <p *ngIf="rec.tipo==='SUPERVISADO'" class="nm-notice nm-notice--warning mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Sugerencia de IA en evaluación; comprueba las medidas y el ajuste antes de comprar.</p>
+          <p *ngIf="rec.tipo==='REGLAS'" class="mt-2 text-sm text-zinc-600">Comparamos las medidas necesarias de esta prenda y comprobamos una holgura mínima de 2 cm.</p>
+          <div class="mt-3 overflow-x-auto rounded-lg border border-zinc-200 bg-white">
+            <table class="w-full min-w-[280px] text-left text-xs sm:text-sm">
+              <thead class="bg-zinc-100 text-zinc-600"><tr>
+                <th class="p-2">Medida</th><th class="p-2">Tu cuerpo</th><th class="p-2">Prenda</th><th class="p-2">Holgura</th>
+              </tr></thead>
+              <tbody>
+                <tr *ngFor="let medida of rec.detalle" class="border-t border-zinc-100">
+                  <td class="p-2 capitalize">{{medida.nombre}}</td>
+                  <td class="p-2">{{medida.cuerpoCm}} cm</td>
+                  <td class="p-2">{{medida.prendaCm}} cm</td>
+                  <td class="p-2">{{medida.holguraCm}} cm</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="mt-2 text-xs text-zinc-500">Orientativa: el corte, el tejido y tus preferencias de ajuste también influyen.</p>
+          <button type="button" class="mt-3 min-h-11 rounded-lg border border-zinc-900 px-4 py-2 text-sm font-semibold"
+                  (click)="seleccionarRecomendada()">Seleccionar talla {{rec.variante.talla}}</button>
+        </ng-container>
+        <div *ngIf="!recomendacion()" class="text-sm text-zinc-600 mt-3">
+          <ng-container *ngIf="!session.isAuthenticated()">
+            <p>Inicia sesión para comparar tus medidas guardadas con esta prenda.</p>
+            <a routerLink="/login" class="underline font-semibold inline-block mt-2">Iniciar sesión</a>
+          </ng-container>
+          <ng-container *ngIf="session.isAuthenticated()&&!hasBodyMeasurements()">
+            <p>Completa las medidas necesarias para esta categoría: busto y cintura en Tops, cintura y cadera en Bottoms, o las tres en Vestidos.</p>
+            <a routerLink="/perfil" class="underline font-semibold inline-block mt-2">Completar mis medidas</a>
+          </ng-container>
+          <ng-container *ngIf="session.isAuthenticated()&&hasBodyMeasurements()&&!hasGarmentMeasurements(p)">
+            <p>Este producto aún no tiene una tabla de medidas. Puedes elegir la talla manualmente.</p>
+          </ng-container>
+          <ng-container *ngIf="session.isAuthenticated()&&hasBodyMeasurements()&&hasGarmentMeasurements(p)">
+            <p>No encontramos una variante disponible que cumpla la holgura mínima con las medidas comparables.</p>
+            <a routerLink="/perfil" class="underline inline-block mt-2">Revisar mis medidas</a>
+          </ng-container>
+        </div>
+      </section>
+
+      <p class="font-semibold mt-8 mb-3">Selecciona talla y color</p>
+      <div class="flex gap-2 flex-wrap">
+        <button *ngFor="let v of available(p)" type="button" (click)="selectVariant(v)"
+                [class.bg-zinc-900]="selected()?.idVariante===v.idVariante"
+                [class.text-white]="selected()?.idVariante===v.idVariante"
+                class="min-h-11 rounded-lg border border-zinc-200 px-4 py-2.5 text-sm sm:text-base">{{v.talla}} / {{v.color}}</button>
+      </div>
+      <p *ngIf="!available(p).length" class="text-red-700">Sin stock disponible</p>
+
+      <div *ngIf="selected() as v" class="mt-5 p-4 rounded-lg border border-zinc-200">
+        <h3 class="text-sm font-semibold">Medidas de la prenda seleccionada</h3>
+        <div class="grid grid-cols-2 gap-2 text-sm text-zinc-600 mt-2">
+          <span *ngIf="v.pechoCm!=null">Pecho: {{v.pechoCm}} cm</span>
+          <span *ngIf="v.cinturaCm!=null">Cintura: {{v.cinturaCm}} cm</span>
+          <span *ngIf="v.caderaCm!=null">Cadera: {{v.caderaCm}} cm</span>
+          <span *ngIf="v.largoCm!=null">Largo: {{v.largoCm}} cm</span>
+        </div>
+        <p *ngIf="v.pechoCm==null&&v.cinturaCm==null&&v.caderaCm==null&&v.largoCm==null"
+           class="text-xs text-zinc-500 mt-2">El vendedor todavía no registró las medidas de esta variante.</p>
+      </div>
+
+      <div class="mt-6 flex flex-col gap-3 sm:mt-8 sm:flex-row">
+        <div class="flex min-h-12 items-center justify-center rounded-xl border border-zinc-300" aria-label="Seleccionar cantidad">
+          <button type="button" class="min-h-12 w-12 text-xl hover:bg-zinc-100 disabled:opacity-40" aria-label="Disminuir cantidad"
+                  [disabled]="quantity()<=1" (click)="changeQuantity(-1)">−</button>
+          <input type="number" class="h-12 w-14 bg-transparent text-center font-semibold outline-none"
+                 aria-label="Cantidad" min="1" [max]="selected()?.stock||1" [value]="quantity()"
+                 #quantityInput (change)="setQuantity(quantityInput.value)" [disabled]="!selected()">
+          <button type="button" class="min-h-12 w-12 text-xl hover:bg-zinc-100 disabled:opacity-40" aria-label="Aumentar cantidad"
+                  [disabled]="!selected()||quantity() >= (selected()?.stock||0)" (click)="changeQuantity(1)">+</button>
+        </div>
+        <button class="btn-dark min-h-12 flex-1 rounded-xl px-4 text-sm font-semibold"
+                [disabled]="!selected()" (click)="add(p)">AGREGAR A LA BOLSA</button>
+      </div>
+      <a *ngIf="p.categoria==='Tops'||p.categoria==='Bottoms'||p.categoria==='Vestidos'" [routerLink]="['/probador',p.idProducto]"
+         class="mt-3 block min-h-12 w-full rounded-xl border border-zinc-900 px-4 py-3 text-center text-sm font-semibold hover:bg-zinc-100 sm:px-5">
+         PROBARME ESTA PRENDA
+      </a>
+      <p *ngIf="message() && !added()" class="nm-notice nm-notice--error mt-3 text-sm text-red-700" role="alert">{{message()}}</p>
+    </div>
+  </div>
+  <section *ngIf="product()" class="mt-10 rounded-3xl border border-zinc-200 bg-white p-4 sm:p-7" aria-label="Prendas complementarias">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-[.17em] text-zinc-500">Inspiración para tu estilo</p>
+        <h2 class="heading mt-2 text-2xl font-semibold text-zinc-900 sm:text-3xl">Completa tu look</h2>
+        <p class="mt-2 max-w-2xl text-sm text-zinc-600">
+          Descubre prendas para acompañar tu elección, elige su talla y agrégalas a la bolsa.
+        </p>
+      </div>
+      <span *ngIf="fuenteComplementos()==='PRUEBA'"
+        class="rounded-full bg-zinc-100 px-3 py-1.5 text-xs text-zinc-600">Combinaciones ilustrativas</span>
+    </div>
+    <div *ngIf="cargandoComplementos()" role="status" aria-busy="true" class="nm-loading mt-5 grid grid-cols-2 gap-4 md:grid-cols-3"><span class="sr-only">Buscando prendas complementarias</span><div *ngFor="let placeholder of [0,1,2]" aria-hidden="true" class="min-w-0 space-y-3"><div class="nm-skeleton nm-skeleton-image"></div><div class="nm-skeleton nm-skeleton-line w-3/4"></div><div class="nm-skeleton nm-skeleton-line w-1/2"></div></div></div>
+    <p *ngIf="!cargandoComplementos() && !complementos().length" class="mt-5 text-sm text-zinc-500">
+      Por ahora no hay complementos sugeridos para esta prenda.
+      <a routerLink="/outfits" class="font-semibold underline underline-offset-4">Explora nuestro armador de looks</a>.
+    </p>
+    <div *ngIf="complementos().length" class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <article *ngFor="let complemento of complementos()" class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white transition-shadow hover:shadow-md">
+        <ng-container *ngIf="productoComplemento(complemento.idProducto) as item">
+          <a [routerLink]="['/producto',complemento.idProducto]" class="group block aspect-[4/5] overflow-hidden bg-zinc-100"
+             [attr.aria-label]="'Ver '+complemento.nombre">
+            <img [src]="item.imagen||fallback" [alt]="complemento.nombre" loading="lazy"
+              class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.035]"/>
+          </a>
+          <div class="flex flex-1 flex-col gap-2 p-4">
+            <p class="text-xs font-medium uppercase tracking-wide text-zinc-500">{{item.categoria}}</p>
+            <h3 class="line-clamp-2 text-base font-semibold leading-snug text-zinc-900">{{complemento.nombre}}</h3>
+            <p class="text-base font-bold">Desde S/ {{complemento.precioDesde | number:'1.2-2'}}</p>
+            <div class="mt-auto pt-2">
+              <label [attr.for]="'complemento-talla-'+complemento.idProducto"
+                class="block text-xs font-semibold text-zinc-700">Elige talla y color</label>
+              <select [id]="'complemento-talla-'+complemento.idProducto"
+                [ngModel]="tallasComplemento()[complemento.idProducto]||0"
+                (ngModelChange)="elegirComplemento(complemento.idProducto,$event)"
+                class="mt-1 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm">
+                <option [ngValue]="0">Selecciona una variante</option>
+                <option *ngFor="let v of variantesComplemento(complemento.idProducto)" [ngValue]="v.idVariante">
+                  {{v.talla}} · {{v.color}} · S/ {{v.precio|number:'1.2-2'}}
+                </option>
+              </select>
+              <div class="mt-3 grid grid-cols-2 gap-2">
+                <a [routerLink]="['/producto',complemento.idProducto]"
+                  class="inline-flex min-h-11 items-center justify-center rounded-lg border border-zinc-300 px-2 py-2 text-center text-xs font-semibold hover:bg-zinc-50">Ver producto</a>
+                <button type="button" (click)="agregarComplemento(complemento.idProducto)"
+                  [disabled]="!tallasComplemento()[complemento.idProducto]"
+                  class="min-h-11 rounded-lg bg-zinc-900 px-2 py-2 text-xs font-bold text-white disabled:opacity-40">
+                  Añadir a la bolsa
+                </button>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+      </article>
+    </div>
+    <p *ngIf="mensajeAgregadoComplemento()" role="status"
+      class="nm-notice nm-notice--info mt-4 rounded-xl bg-zinc-100 p-3 text-sm font-medium text-zinc-900">
+      {{mensajeAgregadoComplemento()}}
+      <a routerLink="/carrito" class="ml-2 font-bold underline underline-offset-4">Ver bolsa</a>
+    </p>
+    <div class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-5">
+      <p class="text-sm text-zinc-600">¿Buscas un conjunto completo con un presupuesto?</p>
+      <a routerLink="/outfits" class="inline-flex min-h-11 items-center rounded-xl border border-zinc-900 px-5 py-2 text-sm font-semibold hover:bg-zinc-50">
+        Arma tu outfit
+      </a>
+    </div>
+  </section>
+  <div *ngIf="added()" class="nm-toast nm-toast--success"
+       role="status" aria-live="polite">
+    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700" aria-hidden="true">✓</span>
+    <div class="min-w-0 flex-1">
+      <p class="font-semibold text-zinc-900">¡Producto agregado exitosamente!</p>
+      <p class="text-sm text-zinc-600">{{quantity()}} {{quantity()===1?'unidad agregada':'unidades agregadas'}} a tu bolsa.</p>
+    </div>
+    <button type="button" class="rounded-lg px-2 py-1 text-zinc-500 hover:bg-zinc-100" aria-label="Cerrar aviso"
+            (click)="added.set(false)">✕</button>
+  </div>
+</main>
