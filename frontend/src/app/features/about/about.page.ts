@@ -8,11 +8,12 @@ export class AboutPage{
   mission=asset('mision.jpg');
   vision=asset('vision.jpg');
   teamImage=asset('Nosotros_img/Juntos.jpg');
-  team=[
-    {name:'Josue Gonzales',role:'Coordinación y desarrollo JavaScript',image:asset('Nosotros_img/josue.jpeg')},
-    {name:'Luz Grandez',role:'HTML y experiencia visual',image:asset('Nosotros_img/Luz.png')},
-    {name:'Jordy Espinoza',role:'CSS y diseño adaptable',image:asset('Nosotros_img/Juntos.jpg')},
-    {name:'Oscar Herrera Calle',role:'Desarrollo web',image:asset('Nosotros_img/oscar-avatar-v3.jpg')}
+  team: { name: string; role: string; branch: string; image?: string; initials: string }[] = [
+    { name: 'Luz Daniela Grandez Cayo', role: 'Interfaz de usuario y estilos', branch: 'feature/ui', image: asset('Nosotros_img/Luz.png'), initials: 'LG' },
+    { name: 'Josue Daniel Gonzales Pumaricra', role: 'Lógica de negocio en el backend y coordinación', branch: 'feature/backend', image: asset('Nosotros_img/josue.jpeg'), initials: 'JG' },
+    { name: 'Ian Arturo Callirgos Huamán', role: 'Conexión y modelo de la base de datos', branch: 'feature/database', initials: 'IC' },
+    { name: 'Diego Alexander Chavez Villegas', role: 'Pruebas automatizadas y validación', branch: 'feature/testing', initials: 'DC' },
+    { name: 'Jordy Jacobo Espinoza Molina', role: 'Documentación y revisión de código', branch: 'docs', initials: 'JE' }
   ];
   values=['Centrado en las personas','Orientación al cliente','Desarrollo sostenible','Innovación','Integridad'];
 }
