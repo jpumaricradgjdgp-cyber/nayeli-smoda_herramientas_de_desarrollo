@@ -15,6 +15,7 @@ import com.Monarca.Backend.repository.ImagenProductoRepository;
 import com.Monarca.Backend.repository.ProductoRepository;
 import com.Monarca.Backend.repository.VarianteProductoRepository;
 
+import com.Monarca.Backend.exception.RecursoNoEncontradoException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -162,7 +163,7 @@ public class ProductoService {
         Producto producto = productoRepository
                 .findById(id)
                 .orElseThrow(() ->
-                        new RuntimeException(
+                        new RecursoNoEncontradoException(
                                 "Producto no encontrado"
                         )
                 );
@@ -206,7 +207,7 @@ public class ProductoService {
                                     dto.getCategoria()
                             )
                             .orElseThrow(() ->
-                                    new RuntimeException(
+                                    new RecursoNoEncontradoException(
                                             "Categoría no encontrada: "
                                                     + dto.getCategoria()
                                     )
@@ -597,7 +598,7 @@ public class ProductoService {
                 !productoRepository.existsById(id)
         ) {
 
-            throw new RuntimeException(
+            throw new RecursoNoEncontradoException(
                     "Producto no encontrado"
             );
         }
