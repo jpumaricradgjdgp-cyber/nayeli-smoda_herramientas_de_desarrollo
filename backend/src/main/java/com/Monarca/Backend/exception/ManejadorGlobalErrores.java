@@ -1,5 +1,7 @@
 package com.Monarca.Backend.exception;
 
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -21,8 +23,12 @@ import java.util.Map;
  * No captura {@code RuntimeException} ni {@code Exception} genéricas a propósito:
  * así Spring Security sigue respondiendo 401/403 y los errores inesperados no
  * exponen detalles internos.
+ *
+ * Tiene la menor prioridad: los manejadores específicos de un controlador
+ * (por ejemplo PerfilErrorHandler o los @ExceptionHandler locales) se aplican primero.
  */
 @RestControllerAdvice
+@Order(Ordered.LOWEST_PRECEDENCE)
 public class ManejadorGlobalErrores {
 
     /** Datos enviados por el cliente que no cumplen las reglas de negocio. */
