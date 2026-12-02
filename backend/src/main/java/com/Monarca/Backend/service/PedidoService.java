@@ -45,6 +45,9 @@ public class PedidoService {
     @Autowired
     private PagoRepository pagoRepository;
 
+    @Autowired
+    private NotificacionesPedidoService notificaciones;
+
 
     @Transactional
     public Pedido procesarCompra(
@@ -93,6 +96,20 @@ public class PedidoService {
             throw new RuntimeException(
                     "El método de pago no está disponible"
             );
+        }
+
+        // No aceptar órdenes pagables mediante Yape/transferencia hasta que
+        // el administrador publique datos reales: el navegador no es autoridad.
+        if ("YAPE".equalsIgnoreCase(metodoPago.getCodigo())
+                && (metodoPago.getTelefonoYape() == null
+                    || !metodoPago.getTelefonoYape().matches("9[0-9]{8}"))) {
+            throw new IllegalArgumentException("Yape todavía no está configurado para recibir pagos.");
+        }
+        if ("TRANSFERENCIA".equalsIgnoreCase(metodoPago.getCodigo())
+                && (metodoPago.getBanco() == null || metodoPago.getBanco().isBlank()
+                    || metodoPago.getNumeroCuenta() == null || metodoPago.getNumeroCuenta().isBlank()
+                    || metodoPago.getCci() == null || !metodoPago.getCci().matches("[0-9]{20}"))) {
+            throw new IllegalArgumentException("La transferencia todavía no tiene una cuenta configurada.");
         }
 
 
@@ -311,6 +328,8 @@ public class PedidoService {
 
         pagoRepository.save(pago);
 
+        // La notificación solo sale tras COMMIT; SMTP nunca revierte la compra.
+        notificaciones.publicar(pedido, NotificacionesPedidoService.Tipo.NUEVO_PEDIDO, null);
 
         return pedido;
     }

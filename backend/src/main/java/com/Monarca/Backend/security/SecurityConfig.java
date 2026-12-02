@@ -1,5 +1,6 @@
 package com.Monarca.Backend.security;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -14,12 +15,16 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.util.Arrays;
 import java.util.List;
 
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfig {
+
+    @Value("${monarca.cors.allowed-origins}")
+    private String corsAllowedOrigins;
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final AuthenticationProvider authenticationProvider;
@@ -65,6 +70,9 @@ public class SecurityConfig {
                                 "/**"
                         ).permitAll()
 
+                        // Healthcheck público mínimo para Railway (no expone credenciales).
+                        .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
+
                         // =====================================
                         // AUTENTICACIÓN PÚBLICA
                         // =====================================
@@ -88,6 +96,12 @@ public class SecurityConfig {
                                 "/api/categorias",
                                 "/api/categorias/**"
                         ).permitAll()
+
+                        // Armador público: consulta solo productos publicados con stock.
+                        .requestMatchers(HttpMethod.GET, "/api/outfits/recomendar").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/metodos-pago").permitAll()
+                        // Operaciones del backoffice aisladas por rol.
+                        .requestMatchers("/api/admin/**").hasAuthority("ROLE_ADMIN")
 
                         // =====================================
                         // ADMINISTRACIÓN DE PRODUCTOS
@@ -122,7 +136,22 @@ public class SecurityConfig {
                                 "/api/pedidos/procesar"
                         ).authenticated()
 
-                        .requestMatchers(HttpMethod.PUT, "/api/pedidos/*/estado").hasAuthority("ROLE_ADMIN")
+                        // Un cliente solo puede consultar sus propias compras.
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/pedidos/mis-pedidos"
+                        ).authenticated()
+
+                        // Valoración de tallas: siempre identificada por JWT; el controlador valida propiedad.
+                        .requestMatchers(HttpMethod.GET, "/api/pedidos/valoraciones-talla", "/api/pedidos/valoraciones-talla/requisitos").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/pedidos/valoraciones-talla").authenticated()
+
+                        // Comprobante de pago (propietario) y boleta de prueba (propietario o admin).
+                        .requestMatchers(HttpMethod.POST, "/api/pedidos/*/evidencia").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/pedidos/*/boleta-prueba").authenticated()
+
+                        // Administración: confirmación de pagos, evidencias privadas y estados.
+                        .requestMatchers("/api/admin/pedidos/**").hasAuthority("ROLE_ADMIN")
 
                         // Solo administrador ve todos los pedidos
                         .requestMatchers(
@@ -164,8 +193,12 @@ public class SecurityConfig {
         CorsConfiguration configuration =
                 new CorsConfiguration();
 
+        // Orígenes explícitos; sin comodines. Puede ampliarse mediante CORS_ALLOWED_ORIGINS.
         configuration.setAllowedOrigins(
-                List.of("*")
+                Arrays.stream(corsAllowedOrigins.split(","))
+                        .map(String::trim)
+                        .filter(origin -> !origin.isEmpty())
+                        .toList()
         );
 
         configuration.setAllowedMethods(
