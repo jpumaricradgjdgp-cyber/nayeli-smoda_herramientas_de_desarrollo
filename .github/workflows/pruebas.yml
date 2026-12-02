@@ -1,4 +1,8 @@
-name: Pruebas Monarca
+name: Pruebas Nayeli's moda
+
+# Se ejecuta en cada pull request y en cada push a develop o main.
+# Los pasos detectan qué carpetas existen (frontend/ Angular o fronted/ HTML legado)
+# para que los PR del Proyecto Final se puedan fusionar en cualquier orden.
 
 on:
   pull_request:
@@ -14,7 +18,7 @@ jobs:
   backend:
     name: Backend Java 21
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: backend
@@ -26,26 +30,71 @@ jobs:
           java-version: '21'
           cache: maven
           cache-dependency-path: backend/pom.xml
+      # BackendApplicationTests levanta la aplicación completa y necesita la base
+      # de datos real, por eso se excluye en CI. El resto usa mocks o H2.
       - name: Ejecutar pruebas del backend
-        run: bash mvnw --batch-mode --no-transfer-progress verify
+        run: >
+          bash mvnw --batch-mode --no-transfer-progress
+          "-Dtest=!BackendApplicationTests"
+          -Dsurefire.failIfNoSpecifiedTests=false
+          verify
+
+  docker:
+    name: Imagen Docker del backend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - name: Construir la imagen (sin publicarla)
+        if: hashFiles('backend/Dockerfile') != ''
+        run: docker build --tag nayelis-moda-backend:ci backend
+      - name: Sin Dockerfile en esta versión
+        if: hashFiles('backend/Dockerfile') == ''
+        run: echo "backend/Dockerfile todavía no existe en esta rama; se omite."
 
   frontend:
-    name: Frontend Chromium
+    name: Frontend Angular
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: fronted
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
+        if: hashFiles('frontend/package.json') != ''
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Instalar dependencias
+        if: hashFiles('frontend/package.json') != ''
+        working-directory: frontend
+        run: npm ci
+      - name: Compilar en modo producción
+        if: hashFiles('frontend/package.json') != ''
+        working-directory: frontend
+        run: npm run build
+      - name: Sin frontend Angular en esta versión
+        if: hashFiles('frontend/package.json') == ''
+        run: echo "frontend/ todavía no existe en esta rama; se omite."
+
+  frontend-legado:
+    name: Frontend HTML legado
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        if: hashFiles('fronted/package.json') != ''
         with:
           node-version: '22'
           cache: npm
           cache-dependency-path: fronted/package-lock.json
-      - name: Instalar dependencias
-        run: npm ci
-      - name: Instalar Chromium
-        run: npx playwright install --with-deps chromium
-      - name: Ejecutar pruebas del frontend
-        run: npm test
+      - name: Pruebas de navegador
+        if: hashFiles('fronted/package.json') != ''
+        working-directory: fronted
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm test
+      - name: Frontend legado retirado
+        if: hashFiles('fronted/package.json') == ''
+        run: echo "fronted/ fue reemplazado por frontend/ (Angular); se omite."
