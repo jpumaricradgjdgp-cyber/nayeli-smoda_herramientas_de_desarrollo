@@ -1,0 +1,14 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Backend Monarca",
+            "request": "launch",
+            "mainClass": "com.Monarca.Backend.BackendApplication",
+            "projectName": "Backend",
+            "cwd": "${workspaceFolder}/backend",
+            "envFile": "${workspaceFolder}/backend/.env"
+        }
+    ]
+}
