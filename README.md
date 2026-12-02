@@ -1,14 +1,17 @@
-# Nayeli Smoda
+# Nayeli's moda
 
-[![Pruebas Nayeli smoda](https://github.com/jpumaricradgjdgp-cyber/Nayeli-smoda_herramientas_de_desarrollo/actions/workflows/pruebas.yml/badge.svg?branch=main)](https://github.com/jpumaricradgjdgp-cyber/Nayeli-smoda_herramientas_de_desarrollo/actions/workflows/pruebas.yml)
+[![Pruebas](https://github.com/jpumaricradgjdgp-cyber/nayeli-smoda_herramientas_de_desarrollo/actions/workflows/pruebas.yml/badge.svg?branch=main)](https://github.com/jpumaricradgjdgp-cyber/nayeli-smoda_herramientas_de_desarrollo/actions/workflows/pruebas.yml)
 
-Tienda en línea de moda (tops, bottoms, calzado y accesorios) desarrollada en el
-curso **Herramientas de Desarrollo** (UTP). El proyecto aplica Git y GitHub para
-trabajar en equipo: ramas por funcionalidad, pull requests revisados por otro
-integrante y pruebas automáticas en cada PR.
+Tienda en línea de moda femenina desarrollada en el curso **Herramientas de Desarrollo** (UTP).
+El proyecto aplica Git y GitHub para trabajar en equipo: Git Flow, una rama por integrante,
+Conventional Commits, pull requests revisados por otro integrante y pruebas automáticas en cada PR.
+
+**Sitio publicado:** https://nayelismoda.shop
 
 ## Entrega académica
 
+- [Reglas de contribución: ramas, commits y revisión](CONTRIBUTING.md)
+- [Modelo de datos](backend/db/MODELO_DATOS.md) y [creación de la base](backend/db/README.md)
 - [Informe del Avance 2 y matriz del equipo](docs/INFORME_AVANCE_2.md)
 - [Índice de evidencias](docs/EVIDENCIAS.md)
 - [Ejercicio controlado de conflictos](docs/CONFLICTOS.md)
@@ -17,160 +20,128 @@ integrante y pruebas automáticas en cada PR.
 
 ## Funcionalidades
 
-- Catálogo por categorías con filtros, detalle de producto y variantes (talla y color).
-- Carrito de compras y checkout con métodos de pago manuales (p. ej. Yape, Plin, transferencia).
-- Registro, inicio de sesión con JWT y recuperación de contraseña por correo.
-- Panel de administración para gestionar productos y el estado de los pedidos.
-- Páginas informativas: Nosotros y Contacto.
+- Catálogo por categorías con filtros, detalle de producto y variantes de talla y color.
+- Carrito, checkout y pago por coordinar con evidencia de pago.
+- Registro, inicio de sesión con correo o Google (JWT) y recuperación de contraseña.
+- Favoritos con alertas de rebaja, perfil del cliente y probador virtual.
+- Recomendación de talla según medidas.
+- Panel de administración: productos, pedidos, pagos, correo, reportes de ventas y módulos de ML
+  (predicción y simulador de demanda, entrenamiento automático de tallas).
 
 ## Tecnologías
 
 | Capa | Tecnología |
 | --- | --- |
-| Frontend | HTML, CSS y JavaScript (sin framework) |
+| Frontend | Angular 20, TypeScript, Tailwind CSS v4 |
 | Backend | Java 21, Spring Boot 3.4, Spring Security + JWT, Spring Data JPA |
-| Base de datos | PostgreSQL en Supabase (esquema `monarca`) |
-| Pruebas | JUnit + MockMvc + H2 (backend), Playwright (frontend) |
-| CI | GitHub Actions (`.github/workflows/pruebas.yml`) |
+| Base de datos | PostgreSQL en Supabase (esquema privado `monarca`) |
+| Pruebas | JUnit 5 + Mockito + MockMvc (103 pruebas) y compilación de Angular |
+| CI | GitHub Actions: pruebas, imagen Docker y build del frontend |
+| Despliegue | Docker en Railway (backend) y Vercel (frontend) |
 
 ## Estructura del repositorio
 
 ```
-Nayeli Smoda_herramientas_de_desarrollo/
-├── backend/              API REST con Spring Boot
-│   ├── src/main/java/com/Nayeli Smoda/Backend/
-│   │   ├── controller/   Endpoints REST
-│   │   ├── service/      Reglas de negocio
-│   │   ├── repository/   Acceso a datos (JPA)
-│   │   ├── model/        Entidades
-│   │   ├── dto/          Objetos de entrada/salida de la API
-│   │   └── security/     JWT, filtros y configuración de seguridad
-│   └── db/               Modelo de datos (MODELO_DATOS.md) y diagnóstico del esquema
-├── fronted/              Sitio web estático
-│   ├── index.html
-│   ├── Paginas/          Tops, Bottoms, Calzado, Accesorios, producto, checkout, login, admin...
-│   ├── css/  js/  img/
-│   └── tests/            Pruebas de navegador con Playwright
-├── docs/                 Informes, evidencias y guion de exposición
-├── scripts/              Ejercicio local reproducible de conflictos
-├── .github/              Workflow de pruebas y plantilla de Pull Request
-├── PEDIDOS.md            Gestión de pedidos y pagos (administrador)
-└── PRUEBAS.md            Cómo ejecutar las pruebas
+├── backend/                 API REST con Spring Boot
+│   ├── src/main/java/...    controller, service, repository, model, dto, security, exception
+│   ├── src/test/java/...    pruebas unitarias
+│   ├── db/                  esquema, migraciones, diagnóstico y modelo de datos
+│   ├── Dockerfile           imagen multi-etapa sin privilegios
+│   └── .env.example         variables de entorno (sin valores reales)
+├── frontend/                aplicación Angular
+│   ├── src/app/core/        servicios de API, sesión, carrito y favoritos
+│   ├── src/app/features/    una carpeta por página (catálogo, carrito, admin, ...)
+│   ├── public/img/          imágenes del sitio
+│   └── vercel.json          despliegue y proxy de /api
+├── .github/                 workflow de CI y plantilla de pull request
+├── CONTRIBUTING.md          reglas de ramas, commits y revisión
+└── docs/                    informes y evidencias del curso
 ```
 
-## Puesta en marcha
+## Puesta en marcha local
 
-### Requisitos
+Requisitos: Java 21, Node.js 22 y una base PostgreSQL con el esquema `monarca`.
 
-- Java 21
-- Node.js 22 o superior (solo para las pruebas del frontend)
-- Una base de datos PostgreSQL con el esquema `monarca` (el equipo usa Supabase)
+### 1. Base de datos
 
-### 1. Variables de entorno del backend
+Ejecuta en el SQL Editor de Supabase los scripts de `backend/db` en el orden que indica
+[backend/db/README.md](backend/db/README.md). El backend usa `ddl-auto=validate` y no crea tablas.
 
-El backend **no guarda claves en el código**: las lee de variables de entorno.
+### 2. Backend
 
-| Variable | Obligatoria | Descripción |
-| --- | --- | --- |
-| `DB_URL` | Sí | URL JDBC de PostgreSQL, p. ej. `jdbc:postgresql://<host>:5432/postgres` |
-| `DB_USERNAME` | Sí | Usuario de la base de datos |
-| `DB_PASSWORD` | Sí | Contraseña de la base de datos |
-| `JWT_SECRET` | Sí | Clave para firmar los tokens de sesión (mínimo 32 bytes) |
-| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | No | SMTP para recuperar contraseña |
-| `PASSWORD_RESET_URL` | No | Página del frontend a la que apunta el correo de recuperación |
-
-En PowerShell (solo para la sesión actual):
-
-```powershell
-$env:DB_URL = "jdbc:postgresql://<host>:5432/postgres"
-$env:DB_USERNAME = "<usuario>"
-$env:DB_PASSWORD = "<contraseña>"
-$env:JWT_SECRET = "<clave-larga-y-secreta>"
-```
-
-> Nunca subas estos valores al repositorio.
-
-### 2. Ejecutar el backend
-
-```powershell
+```bash
 cd backend
-.\mvnw.cmd spring-boot:run
+cp .env.example .env      # completa DB_URL, DB_USERNAME, DB_PASSWORD y JWT_SECRET
+./mvnw spring-boot:run
 ```
 
-La API queda disponible en `http://localhost:8080/api`. El backend usa
-`ddl-auto=validate`, así que el esquema debe existir previamente en la base de datos.
+En VS Code también puedes usar la configuración **Backend Monarca** de *Run and Debug*, que carga
+`backend/.env`. El archivo `.env` está en `.gitignore`: nunca lo subas al repositorio.
+La API queda en `http://localhost:8080/api`; `GET /api/health` sirve para comprobarla.
 
-### 3. Abrir el frontend
+### 3. Frontend
 
-Sirve la carpeta `fronted/` con cualquier servidor estático, por ejemplo la
-extensión **Live Server** de VS Code, y abre `index.html`. El frontend consume la
-API en `http://localhost:8080/api` (configurado en `fronted/js/tienda.js`).
+```bash
+cd frontend
+npm ci
+npm start
+```
 
-## API principal
-
-| Recurso | Endpoints |
-| --- | --- |
-| Autenticación | `POST /api/auth/registro`, `/login`, `/olvide-password`, `/restablecer-password` |
-| Productos | `GET /api/productos`, `GET /api/productos/{id}`; `POST`, `PUT /{id}` y `DELETE /{id}` solo ADMIN |
-| Categorías | `GET /api/categorias`, `GET /api/categorias/{id}` |
-| Métodos de pago | `GET /api/metodos-pago` |
-| Pedidos | `POST /api/pedidos/procesar`, `GET /api/pedidos`; `PUT /api/pedidos/{id}/estado` solo ADMIN |
-
-El detalle de estados y pagos de pedidos está en [PEDIDOS.md](PEDIDOS.md).
+Abre `http://localhost:4200`. El proxy de desarrollo envía `/api` al backend local.
 
 ## Pruebas
 
-```powershell
-cd backend
-.\mvnw.cmd verify
-
-cd ..\fronted
-npm ci
-npx playwright install chromium
-npm test
+```bash
+cd backend && ./mvnw verify "-Dtest=!BackendApplicationTests" -Dsurefire.failIfNoSpecifiedTests=false
+cd frontend && npm run build
 ```
 
-Las pruebas no necesitan claves reales: el backend usa H2 en memoria y el frontend
-simula la API. GitHub Actions las ejecuta en cada PR hacia `develop` o `main`.
-Más detalles en [PRUEBAS.md](PRUEBAS.md).
+`BackendApplicationTests` levanta la aplicación completa y requiere la base real; el resto usa
+mocks. GitHub Actions ejecuta lo mismo en cada pull request y además construye la imagen Docker.
 
-## Flujo de trabajo con Git (Git Flow)
+## Despliegue
+
+| Parte | Dónde | Cómo |
+| --- | --- | --- |
+| Frontend | Vercel — https://nayelismoda.shop | `frontend/vercel.json` sirve Angular y reenvía `/api` al backend |
+| Backend | Railway | Imagen construida con `backend/Dockerfile`; variables de entorno en Railway |
+| Base de datos | Supabase | Esquema privado `monarca`, sin exposición en la API pública |
+
+## Flujo de trabajo con Git
+
+Usamos **Git Flow**. Las reglas completas están en [CONTRIBUTING.md](CONTRIBUTING.md).
 
 | Rama | Propósito |
 | --- | --- |
-| `main` | Versión estable entregada. Solo recibe merges desde `release/*` o `hotfix/*`. |
-| `develop` | Integración del trabajo del equipo. Base de todas las ramas nuevas. |
-| `feature/<integrante>-<tarea>` | Una funcionalidad o mejora. Sale de `develop` y vuelve a `develop` por PR. |
-| `fix/<tarea>` | Corrección detectada durante el desarrollo, hacia `develop`. |
-| `release/<avance>` | Preparación de una entrega. Se fusiona en `main` (y de vuelta en `develop`). |
-| `hotfix/<tarea>` | Corrección urgente sobre `main`. |
-
-Pasos para contribuir:
-
-1. `git switch develop` y `git pull`
-2. `git switch -c feature/<tu-nombre>-<tarea>`
-3. Configura tu identidad en el repo: `git config user.name "..."` y `git config user.email "<correo verificado en tu GitHub>"`
-4. Haz commits pequeños con mensajes claros en español (p. ej. "Agrega filtro por talla en el catálogo").
-5. `git push -u origin feature/<tu-nombre>-<tarea>` y abre un PR hacia `develop`.
-6. Otro integrante revisa y aprueba; se fusiona solo si las pruebas pasan.
-7. Tras fusionar, se elimina la rama (poda) para mantener el repositorio limpio.
+| `main` | Versión estable publicada. Solo recibe `release/*` y `hotfix/*`. Cada entrega lleva una etiqueta (`v3.0`, `v4.0`). |
+| `develop` | Integración del trabajo del equipo. Base de toda rama nueva. |
+| `feature/<área>` | Una funcionalidad. Sale de `develop` y vuelve por PR revisado. |
+| `fix/<tema>` | Corrección durante el desarrollo. |
+| `docs` | Documentación del proyecto. |
+| `review/<tema>` | Cambios pedidos en una revisión de código. |
+| `release/<versión>` | Preparación de una entrega; se fusiona en `main` y vuelve a `develop`. |
+| `hotfix/<tema>` | Corrección urgente desde `main`; vuelve a `main` y a `develop`. |
 
 ## Equipo
 
-| Integrante | Rol principal |
-| --- | --- |
-| Josué Daniel Gonzales Pumaricra | Backend: productos, pedidos y pagos |
-| Luz Daniela Grandez Cayo | Frontend: catálogo y diseño responsive |
-| Ian Arturo Callirgos Huamán | Base de datos (Supabase / PostgreSQL) |
-| Jordy Jacobo Espinoza Molina | Páginas Contacto y Nosotros, documentación |
-| Diego Alexander Chávez Villegas | Pruebas automáticas e integración continua |
+| Integrante | Actividad | Rama |
+| --- | --- | --- |
+| Luz Daniela Grandez Cayo | Interfaz de usuario y estilos | `feature/ui` |
+| Josue Daniel Gonzales Pumaricra | Lógica de negocio en el backend y coordinación | `feature/backend` |
+| Ian Arturo Callirgos Huamán | Conexión y modelo de la base de datos | `feature/database` |
+| Diego Alexander Chavez Villegas | Pruebas unitarias, CI y validación | `feature/testing` |
+| Jordy Jacobo Espinoza Molina | Documentación | `docs` |
+| Todos | Revisión cruzada de código | `review/*` |
 
 ## Poda de ramas
 
-Después de fusionar un Pull Request, la rama se borra para mantener el repositorio limpio:
+Una rama se elimina solo cuando ya está integrada:
 
-    git branch -d feature/nombre
-    git push origin --delete feature/nombre
-    git fetch --prune
+```bash
+git fetch --prune origin
+git merge-base --is-ancestor origin/<rama> origin/develop && echo integrada
+git push origin --delete <rama>
+git branch -d <rama>
+```
 
-Las ramas permanentes son `main` y `develop`; el resto se borra al fusionar su Pull Request.
+Se conservan `main` y `develop`; las ramas `release/*` y `hotfix/*` se borran al cerrarse.

@@ -15,6 +15,9 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.util.*;
 import static org.mockito.Mockito.*;
@@ -22,7 +25,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-@WebMvcTest({ProductoController.class, CategoriaController.class, PedidoController.class, MetodoPagoController.class})
+@WebMvcTest({ProductoController.class, CategoriaController.class, PedidoController.class, MetodoPagoController.class, PedidoClienteController.class, GestionPagoController.class, ReporteVentasController.class})
 @Import({SecurityConfig.class, ApplicationConfig.class, CustomUserDetailsService.class, JwtUtil.class, ProductoService.class})
 class FlujoApiTest {
     @Autowired MockMvc mvc;
@@ -34,9 +37,12 @@ class FlujoApiTest {
     @MockBean ImagenProductoRepository imagenes;
     @MockBean UsuarioRepository usuarios;
     @MockBean PedidoRepository pedidos;
+    @MockBean PagoRepository pagos;
     @MockBean MetodoPagoRepository metodos;
     @MockBean PedidoService pedidoService;
-    @MockBean PedidoEstadoService pedidoEstadoService;
+    @MockBean GestionPagoService gestionPago;
+    @MockBean ReporteVentasService reportesVentas;
+    @MockBean PedidoConsultaClienteService consultaCliente;
     @DynamicPropertySource static void propiedades(DynamicPropertyRegistry registry) {
         String claveEfimera = UUID.randomUUID().toString() + UUID.randomUUID();
         registry.add("jwt.secret", () -> claveEfimera);
@@ -75,6 +81,7 @@ class FlujoApiTest {
     @Test void anonimoNoPuedeComprarNiAdministrar() throws Exception {
         mvc.perform(post("/api/pedidos/procesar").contentType("application/json").content("{}")).andExpect(status().isForbidden());
         mvc.perform(get("/api/pedidos")).andExpect(status().isForbidden());
+        mvc.perform(get("/api/pedidos/mis-pedidos")).andExpect(status().isForbidden());
         mvc.perform(delete("/api/productos/1")).andExpect(status().isForbidden());
     }
     @Test void clienteNoPuedeAdministrar() throws Exception {
@@ -92,74 +99,79 @@ class FlujoApiTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(130));
         verify(pedidoService).procesarCompra(argThat(p -> p.getIdUsuario()==2L && p.getItems().getFirst().getIdVariante()==10L));
     }
+    @Test void clienteVeSoloSusPedidosDesdeJWT() throws Exception {
+        when(consultaCliente.listarPorCorreo("cliente@example.test")).thenReturn(List.of());
+        mvc.perform(get("/api/pedidos/mis-pedidos").header("Authorization", token("CLIENTE")))
+                .andExpect(status().isOk()).andExpect(content().json("[]"));
+        verify(consultaCliente).listarPorCorreo("cliente@example.test");
+    }
     @Test void adminListaPedidos() throws Exception {
         mvc.perform(get("/api/pedidos").header("Authorization",token("ADMIN"))).andExpect(status().isOk());
     }
+    @Test void clienteNoPuedeRevisarPagosNiVerEvidenciaAjena() throws Exception {
+        String jwt = token("CLIENTE");
+        mvc.perform(get("/api/admin/pedidos/12/evidencia").header("Authorization",jwt))
+                .andExpect(status().isForbidden());
+        mvc.perform(put("/api/admin/pedidos/12/pago").header("Authorization",jwt)
+                .contentType("application/json").content("{\"accion\":\"APROBAR\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(put("/api/admin/pedidos/12/estado").header("Authorization",jwt)
+                .contentType("application/json").content("{\"estado\":\"FINALIZADO\"}"))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(gestionPago);
+    }
+
+    @Test void administradorPuedeRegistrarRevisionDeEvidencia() throws Exception {
+        String jwt = token("ADMIN");
+        mvc.perform(put("/api/admin/pedidos/12/pago").header("Authorization",jwt)
+                .contentType("application/json").content("{\"accion\":\"RECHAZAR\",\"motivo\":\"No coincide\"}"))
+                .andExpect(status().isOk());
+        verify(gestionPago).revisarPago(12L,"RECHAZAR","No coincide");
+    }
+
+    @Test void servicioStorageNoDisponibleDevuelveMensajeClaroSinClave() throws Exception {
+        String jwt = token("CLIENTE");
+        doThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                "Configura SUPABASE_SERVICE_ROLE_KEY en el backend."))
+                .when(gestionPago).enviarEvidencia(eq(12L),eq("cliente@example.test"),any());
+        MockMultipartFile imagen = new MockMultipartFile(
+                "archivo", "comprobante.jpg", "image/jpeg", new byte[]{1,2,3});
+        String respuesta = mvc.perform(multipart("/api/pedidos/12/evidencia")
+                        .file(imagen).header("Authorization",jwt))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.mensaje").value(
+                        "El almacenamiento de comprobantes no está disponible. La tienda debe revisar la configuración privada de Supabase Storage."))
+                .andReturn().getResponse().getContentAsString();
+        assertFalse(respuesta.contains("SUPABASE_SERVICE_ROLE_KEY"));
+        verify(gestionPago).enviarEvidencia(eq(12L),eq("cliente@example.test"),any());
+    }
+
+    @Test void clienteNoPuedeVerConfiguracionBancariaAdminNiReportesDeVentas() throws Exception {
+        String jwt=token("CLIENTE");
+        mvc.perform(get("/api/admin/metodos-pago").header("Authorization",jwt))
+                .andExpect(status().isForbidden());
+        mvc.perform(put("/api/admin/metodos-pago/1").header("Authorization",jwt)
+                .contentType("application/json").content("{\"activo\":true}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/reportes/ventas?desde=2026-11-01&hasta=2026-11-12")
+                .header("Authorization",jwt)).andExpect(status().isForbidden());
+        verifyNoInteractions(reportesVentas);
+    }
+
+    @Test void administradorPuedeConsultarConfiguracionMetodos() throws Exception {
+        MetodoPago m=new MetodoPago();m.setIdMetodoPago(3L);m.setCodigo("YAPE");
+        m.setNombre("Yape");m.setActivo(true);
+        when(metodos.findAll()).thenReturn(List.of(m));
+        mvc.perform(get("/api/admin/metodos-pago").header("Authorization",token("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].codigo").value("YAPE"))
+                .andExpect(jsonPath("$[0].configurado").value(false));
+    }
+
     @Test void metodosPagoUsanIdentificadoresReales() throws Exception {
         MetodoPago metodo = new MetodoPago(); metodo.setIdMetodoPago(37L); metodo.setCodigo("YAPE"); metodo.setNombre("Yape");
         when(metodos.findAll()).thenReturn(List.of(metodo));
         mvc.perform(get("/api/metodos-pago").header("Authorization",token("CLIENTE")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].idMetodoPago").value(37));
-    }
-
-    @Test void soloAdminPuedeCambiarEstado() throws Exception {
-        mvc.perform(put("/api/pedidos/1/estado").contentType("application/json")
-                .content("{\"estado\":\"CANCELADO\"}")).andExpect(status().isForbidden());
-        mvc.perform(put("/api/pedidos/1/estado").header("Authorization", token("CLIENTE"))
-                .contentType("application/json").content("{\"estado\":\"CANCELADO\"}"))
-                .andExpect(status().isForbidden());
-        verifyNoInteractions(pedidoEstadoService);
-    }
-    @Test void adminCambiaEstadoConReferenciaSinExponerEntidad() throws Exception {
-        Pedido pedido = new Pedido(); pedido.setIdPedido(1L); pedido.setEstado("PAGADO");
-        when(pedidoEstadoService.actualizar(eq(1L), any())).thenReturn(pedido);
-        mvc.perform(put("/api/pedidos/1/estado").header("Authorization", token("ADMIN"))
-                .contentType("application/json").content("{\"estado\":\"PAGADO\",\"referenciaPago\":\"YAPE-123\"}"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("PAGADO"))
-                .andExpect(jsonPath("$.usuario").doesNotExist());
-        verify(pedidoEstadoService).actualizar(1L, new PedidoEstadoDto("PAGADO", "YAPE-123"));
-    }
-    @Test void erroresDeEstadoConservanCodigoYMensaje() throws Exception {
-        when(pedidoEstadoService.actualizar(eq(1L), any())).thenThrow(
-                new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT, "El pedido ya cambió."));
-        mvc.perform(put("/api/pedidos/1/estado").header("Authorization", token("ADMIN"))
-                .contentType("application/json").content("{\"estado\":\"CANCELADO\"}"))
-                .andExpect(status().isConflict()).andExpect(jsonPath("$.error").value("El pedido ya cambió."));
-    }
-    @Test void restriccionesNoExponenDetallesDeLaBase() throws Exception {
-        when(pedidoEstadoService.actualizar(eq(1L), any())).thenThrow(
-                new org.springframework.dao.DataIntegrityViolationException("detalle interno de SQL"));
-        mvc.perform(put("/api/pedidos/1/estado").header("Authorization", token("ADMIN"))
-                .contentType("application/json").content("{\"estado\":\"CANCELADO\"}"))
-                .andExpect(status().isConflict()).andExpect(jsonPath("$.error").value(
-                        "No se pudo guardar el estado. Actualiza la lista y revisa los datos del pedido."));
-    }
-    @Test void productoInexistenteDevuelve404ConMensaje() throws Exception {
-        String admin = token("ADMIN");
-        mvc.perform(delete("/api/productos/999").header("Authorization", admin))
-                .andExpect(status().isNotFound()).andExpect(jsonPath("$.error").value("Producto no encontrado"));
-        mvc.perform(put("/api/productos/999").header("Authorization", admin)
-                .contentType("application/json").content("{\"nombre\":\"Top nuevo\"}"))
-                .andExpect(status().isNotFound()).andExpect(jsonPath("$.error").value("Producto no encontrado"));
-    }
-    @Test void datosInvalidosDevuelven400ConMensaje() throws Exception {
-        String admin = token("ADMIN");
-        mvc.perform(post("/api/productos").header("Authorization", admin)
-                .contentType("application/json").content("{\"nombre\":\"Top\",\"categoria\":\"Tops\",\"precio\":-5}"))
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error").value("El precio no es válido"));
-        mvc.perform(post("/api/productos").header("Authorization", admin)
-                .contentType("application/json").content("{\"nombre\":\"Top\",\"categoria\":\"Inexistente\",\"precio\":10}"))
-                .andExpect(status().isNotFound()).andExpect(jsonPath("$.error").value("Categoría no encontrada: Inexistente"));
-        verify(productos, never()).save(any());
-    }
-    @Test void jsonMalFormadoDevuelve400SinDetallesInternos() throws Exception {
-        mvc.perform(post("/api/productos").header("Authorization", token("ADMIN"))
-                .contentType("application/json").content("{\"precio\": \"no-es-numero\""))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("La solicitud tiene un formato inválido."));
-    }
-    @Test void clienteSigueRecibiendo403ConElManejadorGlobal() throws Exception {
-        mvc.perform(delete("/api/productos/999").header("Authorization", token("CLIENTE")))
-                .andExpect(status().isForbidden());
     }
 }

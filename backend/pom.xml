@@ -29,6 +29,26 @@
         <java.version>21</java.version>
     </properties>
   <dependencies>
+    <!-- Boleta de prueba local: NO genera comprobantes SUNAT. -->
+    <dependency>
+        <groupId>org.apache.pdfbox</groupId>
+        <artifactId>pdfbox</artifactId>
+        <version>3.0.8</version>
+    </dependency>
+
+    <!-- Verificación criptográfica del ID token recibido de Google. -->
+    <dependency>
+        <groupId>com.google.api-client</groupId>
+        <artifactId>google-api-client</artifactId>
+        <version>2.9.2</version>
+    </dependency>
+
+    <!-- Lector WebP para ImageIO, sin binarios nativos. -->
+    <dependency>
+        <groupId>com.twelvemonkeys.imageio</groupId>
+        <artifactId>imageio-webp</artifactId>
+        <version>3.14.0</version>
+    </dependency>
 
     <dependency>
         <groupId>org.springframework.boot</groupId>
@@ -90,11 +110,6 @@
         <scope>runtime</scope>
     </dependency>
 
-    <dependency>
-        <groupId>com.h2database</groupId>
-        <artifactId>h2</artifactId>
-        <scope>test</scope>
-    </dependency>
 </dependencies>
 
     <build>
