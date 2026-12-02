@@ -1,6 +1,28 @@
-# Diagnóstico del esquema Monarca
+# Base de datos de Nayeli's moda
 
 > Diagrama y explicación de las tablas: [MODELO_DATOS.md](MODELO_DATOS.md).
+
+## Crear la base desde cero
+
+El backend usa `ddl-auto=validate`: **no crea tablas**. En una base nueva de Supabase
+(SQL Editor > New query), ejecuta los scripts en este orden:
+
+| Paso | Archivo | Qué hace |
+| --- | --- | --- |
+| 1 | `schema/monarca_initial.sql` | Esquema privado `monarca`, 10 tablas base y datos iniciales (roles y categorías) |
+| 2 | `migrations/20261017_perfil_probador.sql` | Datos de entrega del usuario y tabla `fotos_probador` |
+| 3 | `migrations/20261110_google_login_medidas.sql` | Login con Google y medidas por variante para recomendar tallas |
+| 4 | `migrations/20261114_producto_costo_compra.sql` | Costo de compra del producto para reportes de margen |
+| 5 | `migrations/20261125_favoritos_alertas_webp.sql` | Tablas `favoritos` y `favoritos_alertas` |
+| 6 | `migrations/20261125_ml_entrenamiento_automatico.sql` | Tablas `ml_auto_config` y `ml_auto_historial` |
+| 7 | `setup/configuracion_metodos_pago.sql` | Métodos de pago disponibles |
+| 8 | `setup/pagos_manuales_prueba.sql` | Solo para pruebas: pagos manuales de ejemplo |
+
+Las migraciones son **aditivas** (`if not exists`): se pueden ejecutar sobre una base
+que ya tenga el esquema base sin borrar datos. Nombrarlas con la fecha (`AAAAMMDD_tema.sql`)
+deja claro el orden y permite revisar cada cambio en su propio pull request.
+
+## Diagnóstico del esquema
 
 Consultas de solo lectura basadas en las 10 entidades de esta rama. Consultan
 metadatos; no crean tablas, cambian restricciones ni muestran registros de clientes.

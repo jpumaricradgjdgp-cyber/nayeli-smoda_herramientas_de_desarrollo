@@ -1,6 +1,6 @@
 # Modelo de datos de Monarca
 
-Base de datos PostgreSQL en Supabase, esquema `monarca`. Tiene 10 tablas, y cada
+Base de datos PostgreSQL en Supabase, esquema `monarca`. El esquema base tiene 10 tablas, y cada
 una corresponde a una entidad JPA de `backend/src/main/java/com/Monarca/Backend/model`.
 El backend arranca con `ddl-auto=validate`: **no crea ni modifica tablas**, solo
 comprueba que el esquema coincida con las entidades.
@@ -141,8 +141,26 @@ erDiagram
   restringidos en la base. Las transiciones permitidas se explican en
   [PEDIDOS.md](../../PEDIDOS.md).
 
+## Tablas agregadas en el Proyecto Final
+
+Las migraciones de `migrations/` amplían el modelo sin modificar las tablas base:
+
+| Tabla o cambio | Para qué sirve | Relación |
+| --- | --- | --- |
+| `fotos_probador` | Foto privada del usuario para el probador virtual | 1 usuario → 0..1 foto |
+| `favoritos` | Productos que cada cliente guarda | usuario ↔ producto (muchos a muchos) |
+| `favoritos_alertas` | Avisos de rebaja de un producto favorito | Pertenece a un favorito |
+| `ml_auto_config` | Configuración del reentrenamiento automático del modelo de tallas | Tabla de configuración |
+| `ml_auto_historial` | Registro de cada entrenamiento y su resultado | Historial independiente |
+| `usuarios` (+ columnas) | Datos de entrega, cuenta de Google y medidas corporales | — |
+| `variantes_producto` (+ columnas) | Medidas de cada talla para la recomendación | — |
+| `productos` (+ columna) | Costo de compra para calcular márgenes | — |
+
+Todas siguen en el esquema privado `monarca`, que no se expone en la API pública de Supabase.
+
 ## Archivos relacionados
 
-- [README.md](README.md): consultas de diagnóstico del esquema y evidencia revisada en Supabase.
+- [README.md](README.md): cómo crear la base desde cero, consultas de diagnóstico y evidencia revisada en Supabase.
+- `schema/` y `migrations/`: SQL reproducible del esquema y sus cambios.
 - `01_diagnostico_columnas.sql`, `02_restricciones.sql`, `03_indices.sql`: consultas de solo lectura.
 - `evidencias/`: resultados exportados de restricciones e índices.

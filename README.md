@@ -164,3 +164,13 @@ Pasos para contribuir:
 | Ian Arturo Callirgos Huamán | Base de datos (Supabase / PostgreSQL) |
 | Jordy Jacobo Espinoza Molina | Páginas Contacto y Nosotros, documentación |
 | Diego Alexander Chávez Villegas | Pruebas automáticas e integración continua |
+
+## Poda de ramas
+
+Después de fusionar un Pull Request, la rama se borra para mantener el repositorio limpio:
+
+    git branch -d feature/nombre
+    git push origin --delete feature/nombre
+    git fetch --prune
+
+Las ramas permanentes son `main` y `develop`; el resto se borra al fusionar su Pull Request.

@@ -1,0 +1,49 @@
+<header class="sticky top-0 z-30 border-b border-zinc-200 bg-white/95 backdrop-blur-md">
+  <div class="mx-auto flex min-h-[64px] max-w-[1480px] items-center justify-between gap-2 px-3 py-2 min-[375px]:px-4 sm:min-h-[76px] sm:gap-4 sm:px-7 xl:px-10">
+    <a routerLink="/" class="flex min-w-0 shrink-0 items-center" aria-label="Nayeli's moda — inicio">
+      <img [src]="logo" alt="Nayeli’s moda" class="h-auto w-20 object-contain min-[360px]:w-24 min-[375px]:w-32 sm:w-40 xl:w-44" width="176" height="60">
+    </a>
+    <div class="flex min-w-0 items-center justify-end gap-1.5 sm:gap-3 lg:gap-4">
+      <a *ngIf="!loggedIn()" routerLink="/login" class="hidden rounded-full px-3 py-2 text-sm font-medium hover:bg-zinc-100 sm:inline-flex">Mi cuenta</a>
+      <a *ngIf="loggedIn()" routerLink="/perfil" class="hidden rounded-full px-3 py-2 text-sm font-medium hover:bg-zinc-100 lg:inline-flex">Mi perfil</a>
+      <a *ngIf="loggedIn()" routerLink="/mis-pedidos" class="hidden rounded-full px-3 py-2 text-sm font-medium hover:bg-zinc-100 lg:inline-flex">Mis pedidos</a>
+      <a *ngIf="loggedIn() && isAdmin()" routerLink="/admin" class="hidden rounded-full border border-zinc-200 px-4 py-2 text-sm font-semibold hover:bg-zinc-50 lg:inline-flex">Panel admin</a>
+      <button *ngIf="loggedIn()" type="button" (click)="logout()" class="hidden px-2 py-2 text-sm text-zinc-500 hover:text-zinc-900 lg:inline-flex">Salir</button>
+      <a *ngIf="loggedIn()" routerLink="/favoritos" class="relative flex size-11 shrink-0 items-center justify-center rounded-full border border-zinc-200" aria-label="Mis favoritos y alertas de rebajas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" class="size-5" aria-hidden="true"><path d="M20.8 8.6c0 4.3-8.8 10-8.8 10S3.2 12.9 3.2 8.6a4.8 4.8 0 0 1 8.8-2.7 4.8 4.8 0 0 1 8.8 2.7Z"/></svg><span *ngIf="favoritos.noLeidas()>0" class="absolute -right-1 -top-1 rounded-full bg-[#795b4b] px-1.5 py-0.5 text-[10px] font-bold text-white">{{favoritos.noLeidas()>99?'99+':favoritos.noLeidas()}}</span></a>
+      <a routerLink="/carrito" class="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-zinc-900 px-3 py-2.5 text-xs font-semibold text-white sm:gap-2 sm:px-5 sm:text-sm" aria-label="Ver bolsa de compras">
+        Bolsa <span class="rounded-full bg-white/20 px-2 py-0.5">{{cart.count()}}</span>
+      </a>
+      <button type="button" class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-zinc-200 text-xl lg:hidden"
+        (click)="menu.set(!menu())" [attr.aria-expanded]="menu()" aria-controls="nayelis-mobile-nav" aria-label="Abrir o cerrar navegación">☰</button>
+    </div>
+  </div>
+  <nav class="hidden border-t border-zinc-100 lg:block" aria-label="Categorías de la tienda">
+    <div class="mx-auto flex max-w-[1480px] flex-wrap items-center justify-center gap-x-4 gap-y-2 px-5 py-3.5 xl:gap-x-7">
+      <a routerLink="/" class="whitespace-nowrap text-xs font-semibold uppercase tracking-widest text-zinc-700">Inicio</a>
+      <a *ngFor="let c of categories" [routerLink]="['/catalogo',c.toLowerCase()]" class="whitespace-nowrap text-xs font-semibold uppercase tracking-widest text-zinc-700">{{c}}</a>
+      <a routerLink="/outfits" class="whitespace-nowrap rounded-full border border-zinc-900 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-zinc-900 hover:bg-zinc-900 hover:text-white">Arma tu look</a>
+      <a routerLink="/contacto" class="whitespace-nowrap text-xs font-semibold uppercase tracking-widest text-zinc-700">Contacto</a>
+      <a routerLink="/nosotros" class="whitespace-nowrap text-xs font-semibold uppercase tracking-widest text-zinc-700">Nosotros</a>
+    </div>
+  </nav>
+  <nav *ngIf="menu()" id="nayelis-mobile-nav" class="flex max-h-[calc(100dvh-64px)] flex-col gap-1 overflow-y-auto overscroll-contain border-t border-zinc-100 bg-white px-4 py-3 shadow-lg lg:hidden" aria-label="Menú móvil">
+    <a routerLink="/" (click)="menu.set(false)" class="rounded-lg px-3 py-2 text-sm font-medium hover:bg-zinc-50">Inicio</a>
+    <a *ngFor="let c of categories" [routerLink]="['/catalogo',c.toLowerCase()]" (click)="menu.set(false)" class="rounded-lg px-3 py-2 text-sm hover:bg-zinc-50">{{c}}</a>
+    <a routerLink="/outfits" (click)="menu.set(false)" class="rounded-lg bg-zinc-100 px-3 py-3 text-sm font-bold hover:bg-zinc-200">Arma tu look</a>
+    <a routerLink="/contacto" (click)="menu.set(false)" class="rounded-lg px-3 py-2 text-sm hover:bg-zinc-50">Contacto</a>
+    <a routerLink="/nosotros" (click)="menu.set(false)" class="rounded-lg px-3 py-2 text-sm hover:bg-zinc-50">Nosotros</a>
+    <div class="my-2 border-t border-zinc-100"></div>
+    <a *ngIf="!loggedIn()" routerLink="/login" (click)="menu.set(false)" class="rounded-lg px-3 py-2 text-sm font-semibold">Iniciar sesión</a>
+    <a *ngIf="loggedIn()" routerLink="/perfil" (click)="menu.set(false)" class="rounded-lg px-3 py-2 text-sm">Mi perfil</a>
+    <a *ngIf="loggedIn()" routerLink="/favoritos" (click)="menu.set(false)" class="rounded-lg px-3 py-2 text-sm">Mis favoritos y rebajas</a>
+    <a *ngIf="loggedIn()" routerLink="/mis-pedidos" (click)="menu.set(false)" class="rounded-lg px-3 py-2 text-sm">Mis pedidos</a>
+    <a *ngIf="loggedIn() && isAdmin()" routerLink="/admin" (click)="menu.set(false)" class="rounded-lg px-3 py-2 text-sm font-semibold">Panel de administración</a>
+    <button *ngIf="loggedIn()" type="button" (click)="logout();menu.set(false)" class="rounded-lg px-3 py-2 text-left text-sm text-red-700">Cerrar sesión</button>
+  </nav>
+</header>
+<router-outlet></router-outlet>
+<app-confirm-dialog></app-confirm-dialog>
+<div *ngIf="favoritos.mensaje()" class="nm-toast nm-toast--success" role="status" aria-live="polite"><span class="grid size-9 shrink-0 place-items-center rounded-full" aria-hidden="true">✓</span><div class="min-w-0 flex-1"><p class="text-sm font-semibold">{{favoritos.mensaje()}}</p><a routerLink="/favoritos" (click)="favoritos.mensaje.set('')" class="mt-1 inline-flex text-xs font-semibold underline">Ver favoritos</a></div><button type="button" (click)="favoritos.mensaje.set('')" aria-label="Cerrar aviso">✕</button></div>
+<div *ngIf="favoritos.error()" class="fixed bottom-4 left-4 right-4 z-[60] ml-auto max-w-md"><div class="nm-notice nm-notice--error flex items-center gap-2 shadow-lg" role="alert"><p class="min-w-0 flex-1">{{favoritos.error()}}</p><button type="button" (click)="favoritos.error.set('')" class="min-h-11 min-w-11" aria-label="Cerrar aviso">✕</button></div></div>
+<footer class="mt-12 bg-zinc-950 text-white sm:mt-20"><div class="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-5 sm:py-14 md:grid-cols-3"><div><img [src]="logo" alt="Nayeli’s moda" class="w-44 h-auto brightness-0 invert mb-5" width="176" height="60"/><p>Moda femenina, calzado y accesorios.</p></div><div><h3 class="font-semibold mb-4">CONTACTO</h3><p>912 675 893</p><p><a href="mailto:monarca_atencion@gmail.com" class="underline underline-offset-4">Escríbenos por correo</a></p></div><div><h3 class="font-semibold mb-4">EXPLORA</h3><a routerLink="/nosotros">Nosotros</a><p class="text-zinc-400 text-sm mt-5">© 2026 Nayeli’s moda.</p></div></div></footer>
+
